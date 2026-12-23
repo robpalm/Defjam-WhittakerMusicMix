@@ -1,138 +1,113 @@
-# Amiga Demo Template
+# Whittaker Music-Mix
 
-A reusable restoration workspace for Amiga demos by Mr Magoo / Fenzie
-(The Young Ones, later DefJam). Based on the working development setups of
-The Mighty Copperlist and Vortex 42 Party Demo 2.
+**Defjam & The Young Ones · Il Scuro & Fenzie · 1988**
 
-This private template contains no historical demo binaries, graphics, music,
-Kickstart images or emulator binaries. Replace this README with the production
-README using the outline in [RESTORATION.md](RESTORATION.md).
+A restoration of the 25-theme Amiga music collection released at the Vortex 42 Computer Meeting in Arvika.
 
-## Start a project
+![Refined music menu](assets/preview/refined-a500.png)
 
-1. On GitHub, use **Use this template → Create a new repository**. Choose a
-   production-specific name, e.g. `TYO-Arvika-Demo1`. Keep it private until
-   ready for publication.
-2. Clone the new repository and open its root in VS Code.
-3. Place exactly one unchanged original in `original/`.
-4. Run **Amiga: Initialize Demo** from **Tasks: Run Task**. The task creates
-   `demo.json` with the original's project-relative path and SHA-256.
-5. Run **Amiga: Analyze Original** and open `analysis/generated/report.json`.
-   Follow [RESTORATION.md](RESTORATION.md) before editing `src/main.s`.
+## History
 
-Neither task asks you to rename the original or edit VS Code settings. The
-existing build and legacy emulator presets still use their `amiga.*` settings.
+The original scroll credits Il Scuro of Defjam and Fenzie of The Young Ones and states that the production was made during the Easter holiday of 1988. [Demozoo](https://demozoo.org/productions/208802/) records its release on 14 May 1988 at the Vortex 42 Computer Meeting. All scores are credited in the original text to David Whittaker.
 
-## Debug the original
+The original was unusual for a music disk of its time: all 25 selectable themes were resident in memory once the music menu opened, allowing rapid switching without disk reads or runtime unpacking.
 
-Choose **Copperline: Debug Original** in VS Code. Its preparation task checks
-the original from `demo.json` and stages a copy at `build/run/original/demo`.
-Copperline can write to the directory it launches from, so it only sees the
-staging directory, never `original/`. If preparation fails, do not choose
-**Debug Anyway**. The existing Kickstart 1.2/ADF configuration remains separate.
+## Original and Refined
 
-This new configuration starts a HUNK executable with the A500/Kickstart 1.3
-profile and pauses at its entry. An unpacked `payload.raw` is a memory image,
-not a runnable DOS program. For Test The Sprite, set an instruction breakpoint
-at `$4D000` after entry and continue to investigate the unpacker handoff.
+- **Original:** unchanged `original/DEFJAM-WhittakerMus.dms` (303,578 bytes), a DMS archive of the original custom-loader disk.
+- **Refined:** relocatable and commented Motorola 68000 assembler for the presentation, mouse menu, scroller and resource management, with the original replay banks retained as position-independent compatibility assets.
+- The Refined executable is `build/Defjam-WhittakerMusicMix-2026`, accompanied by `whittaker.dat`. The bootable ADF contains both.
 
-## Layout
+## Demo structure
 
-```text
-.vscode/        Shared tasks, launch configurations and project settings
-original/       Unmodified historical executable
-analysis/       Disassembly, archival reconstruction and research notes
-assets/         Binary assets consumed by the assembler
-  preview/      PNG, WAV and optional video previews
-src/            Maintained restored assembly
-  main.s        Entry point (initially a smoke test)
-tools/          Verification and production-specific restoration scripts
-build/          Generated locally; ignored by Git
-RESTORATION.md   Restoration workflow and production README outline
-```
+Two illustrated title pages present the collaboration and the music mix. A melody plays throughout both screens. Left click advances the pages. The menu displays a four-plane metallic heading, a blue oval containing a movable list of 25 themes, and a two-plane cylindrical scrolltext built with Copper register changes and Blitter shifts.
 
-Empty directories are retained with `.gitkeep`; remove those placeholders when
-adding real files if desired. Keep required `.bin` assets tracked in Git.
+Move the mouse vertically to highlight a theme; left click selects it. Right click returns to AmigaDOS (added in Refined); the original port 2 fire exit is also retained.
 
-## Development environment
+## Technical challenges
 
-Install vasm (`vasmm68k_mot`) and vlink on PATH. For macOS, if your tools are
-installed in `~/Developer/amiga/tools/bin`, add this to `~/.zprofile` and restart
-VS Code:
+The bootblock loads six raw disk regions into predetermined Chip RAM addresses. The disk has a valid OFS volume and boot checksum, but no ordinary files: the loader reads sectors through trackdisk.device. The payload is uncompressed; DMS is the archive container, not a runtime packer.
 
-```sh
-export PATH="$HOME/Developer/amiga/tools/bin:$PATH"
-```
+Seven music replay entry pairs cover the 25 menu entries. Most of the replay code is already PC-relative, but three special cases required correction for safe relocation:
 
-Use VS Code user settings (not repository settings) for machine-specific paths.
-Adjust this example to your own installation. All paths except `amiga.baseDir`
-are relative to that directory.
+- Leviathan's original sample-directory pointer must be rebased to the actual loaded music image.
+- Xenon's bank contains an initialized flag and absolute sample pointers from a previous run. Refined clears the flag so the original initializer rebuilds its sample table.
+- Bubble Bobble's procedural waveform buffer pointer is zero in the archived image. Refined allocates dedicated Chip RAM scratch rather than allowing a write into low system memory.
 
-```jsonc
-{
-    "amiga.baseDir": "/Users/yourname/Developer/amiga",
-    "amiga.copperlineBin": "emulators/Copperline.app/Contents/MacOS/copperline",
-    "amiga.copperlineCtl": "emulators/Copperline.app/Contents/MacOS/copperline-ctl",
-    "amiga.fsUaeBin": "emulators/FS-UAE.app/Contents/MacOS/fs-uae",
-    "amiga.bootstrapRom": "firmwares/amiga-boot-a1000.rom",
-    "amiga.kickstart1.2": "firmwares/kick33180.A500",
-    "amiga.kickstart1.3": "firmwares/kick34005.A500",
-    "amiga.kickstartDisk1.2": "firmwares/kickdisks/kickstart-1.2.adf"
-}
-```
+See [analysis/baseline.md](analysis/baseline.md) for addresses, verified hashes and test results.
 
-Install the recommended Amiga Assembly extension (`prb28.amiga-assembly`) for
-the debug configuration. Use legally obtained firmware images stored outside
-this repository.
+## Refined implementation
+
+- Graphics.library and audio.device are acquired dynamically. The OS view, display DMA, audio IRQ/modulation state and filter selection are restored after exit.
+- A single dynamically allocated Chip RAM arena is reused for the title pages and then the main menu and music banks, allowing operation with 512 KiB Chip RAM.
+- The initial resource pack is read using AmigaDOS. The system view and Blitter ownership are restored temporarily during the transition from splash to menu so disk I/O can finish reliably.
+- All 25 music themes remain resident once the menu appears. Selecting another track does not touch the disk.
+- The Copper pointers are patched as full 32-bit addresses, including their high words when a buffer crosses a 64 KiB boundary.
+- The original menu and cylindrical scrolltext are reconstructed in source; the original Whittaker replay code, score data and samples are retained in the seven separate banks, with explicit dispatch and relocation repairs in `src/replay.s`. No claim is made that each third-party replay has been fully re-authored as source.
+- Mouse selection uses the original 16-counter-step spacing and 25 entries; an explicit right-click exit complements the original port 2 fire.
+
+## Graphics and assets
+
+[First title](assets/preview/splash-1.png) · [Second title](assets/preview/splash-2.png) · [Menu heading](assets/preview/menu-title.png) · [Font](assets/preview/scroll-font.png) · [Theme list](assets/preview/theme-list.png)
+
+The two title pages each use four 320×256 bitplanes. The menu has four-plane lettering, a three-plane oval/text arrangement and a two-plane scroll buffer. The scroller changes its row pointers through a 64-line cycle and shifts two pixels per update.
+
+## Music
+
+All themes are credited to **David Whittaker** in the original scrolltext. The original theme order is retained:
+
+| Game | Themes |
+| --- | ---: |
+| BMX Simulator | 3 |
+| Bubble Bobble | 10 |
+| Feud | 1 |
+| Kickstart II (original menu spelling) | 3 |
+| Leviathan | 2 |
+| Tetris | 3 |
+| Xenon | 3 |
+| **Total** | **25** |
+
+The separate opening melody plays while viewing either title page. The source bank layout and entry points are documented in [assets/audio/README.md](assets/audio/README.md). [Example playback](assets/preview/music-excerpt.wav).
 
 ## Build and run
 
-Press **Cmd+Shift+B** to build. Alternatively, from the repository root:
+The common VS Code configuration applies. Configure `amiga.baseDir` and the installed tools/emulators as for the other restorations.
 
-```sh
-mkdir -p build
-vasmm68k_mot -m68000 -Fhunk -linedebug -no-opt -o build/GROUP-Demo-2026.o src/main.s
-vlink -bamigahunk -Bstatic -kick1 -o build/GROUP-Demo-2026 build/GROUP-Demo-2026.o
-```
+- **Cmd+Shift+B** builds the executable and prepares `build/whittaker.dat` from the checked-in assets.
+- **Amiga: ADF Refined** creates a bootable disk and verifies the resource pack copied to it.
+- **Amiga: ADF Original** uses xDMS to decode the unchanged original archive into a verified ADF.
+- Choose **Copperline / Refined / A500 / KS1.3** for direct execution, or its ADF variant. On A1000, swap from Kickstart disk to the demo ADF at the Workbench disk prompt.
 
-Replace the sample name with the configured refined filename. The smoke test
-returns immediately to AmigaDOS and deliberately displays nothing.
+Refined builds without access to the private template repository or original DMS. ADF packaging uses copperline-ctl and xdftool.
 
-### Tasks
+## Compatibility and verification
 
-| Task | Purpose |
-|---|---|
-| Amiga: Prepare | Create build directory |
-| Amiga: Assemble | Assemble main.s |
-| Amiga: Build | Assemble and link refined executable (default) |
-| Amiga: Clean | Remove refined executable and object file; does not remove ADFs |
-| Amiga: ADF Original | Create bootable ADF from original using copperline-ctl |
-| Amiga: ADF Refined | Build and create bootable ADF |
+| Configuration | Result |
+| --- | --- |
+| A500, Kickstart 1.3, PAL, 512 KiB Chip | Both title pages, main menu, all 25 themes by automated replay dispatch and actual mouse selection; right-click exit status 0 |
+| A1000, Kickstart 1.2, PAL, 512 KiB Chip | Bootable Refined ADF, all 25 themes with recorded audio, and return to AmigaDOS 1.2 |
+| Later Kickstarts or physical hardware | Not yet tested |
 
-### Launch configurations
+Both title screens match the original A500 screenshots pixel for pixel. The static upper menu (716×435 capture region) also matches exactly. The scrolltext moves independently of the song selection. Amplitude measurements verify that every one of the 25 themes produces nonzero audio on both models. This verifies initial playback and switching, not every complete musical loop.
 
-| Emulator | Version | Machine | Method |
-|---|---|---|---|
-| FS-UAE | Original | A1000 KS1.2 | Executable as virtual floppy |
-| FS-UAE | Refined | A1000 KS1.2 | Executable as virtual floppy |
-| FS-UAE | Refined | A500 KS1.3 | Executable as virtual floppy |
-| Copperline | Original | A1000 KS1.2 | Bootable ADF |
-| Copperline | Refined | A1000 KS1.2 | Bootable ADF |
-| Copperline | Refined | A500 KS1.3 | Direct --run |
-| Copperline | Refined | A500 KS1.3 | Bootable ADF |
-| Copperline | Refined | A500 KS1.3 | Amiga Assembly debugger |
+## Scrolltext
 
-For A1000 Copperline launches, boot Kickstart from its disk and switch to the
-demo ADF when needed. The original configurations need an actual original file.
-Use ADF boot as a compatibility baseline; direct launch may leave different
-hardware state. See [Copperline issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155).
+The original editable build text is [assets/scrolltext.txt](assets/scrolltext.txt). See the [formatted original scrolltext](docs/original-scrolltext.txt) for the full reading edition.
 
-The tasks, launch and extension configurations are copied unchanged from both
-existing restoration projects. Test compatibility per production; old demos
-may depend on particular machines, Kickstart versions or memory layouts.
+The text credits the two authors and David Whittaker, recalls development during the Easter holiday of 1988, and encourages other demoscene groups to make music collections.
 
-## Publication
+## Credits
 
-Keep generated build outputs, ROMs and machine-local configuration out of Git.
-Review rights to third-party music, graphics and code before making a repository
-public. No blanket licence is included: choose appropriate terms per production.
+- **Code / production:** Il Scuro (Defjam) and Fenzie (Robert Palmqvist, The Young Ones), as credited in the original scrolltext.
+- **Scores:** David Whittaker.
+- **Scroll:** Defjam, as stated in the original text.
+- Individual graphics credits are not established in the scrolltext.
+- Thanks to the original demoscene contributors and those who preserved the disk.
+
+## Preservation
+
+Original DMS SHA-256: `adf49e9ee49ee22d9377c1d8fb6bbfadd30d2705fb4c14185a4de1c01f9352b6`.
+
+Decoded original ADF SHA-256: `6fa86ba39a138fe930ccc495fcb27d2ae5e0ba73ab72895506f7024428378b99`.
+
+The original remains unchanged. Original scores, graphics and other historical material remain credited to their creators; this restoration does not assert a new licence to the recorded or composed music.

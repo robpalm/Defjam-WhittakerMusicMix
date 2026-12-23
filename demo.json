@@ -3,5 +3,20 @@
   "original": {
     "path": "original/DEFJAM-WhittakerMus.dms",
     "sha256": "adf49e9ee49ee22d9377c1d8fb6bbfadd30d2705fb4c14185a4de1c01f9352b6"
-  }
+  },
+  "title": "Whittaker Music-Mix",
+  "group": "Defjam & The Young Ones",
+  "year": 1988,
+  "release_date": "1988-05-14",
+  "description": "25-theme David Whittaker Amiga music collection by Il Scuro and Fenzie, released at Vortex 42 in Arvika.",
+  "topics": [
+    "amiga",
+    "demoscene",
+    "amiga-assembly",
+    "68000",
+    "retrocomputing",
+    "reverse-engineering",
+    "musicdisk",
+    "david-whittaker"
+  ]
 }

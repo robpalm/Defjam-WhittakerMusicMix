@@ -6,7 +6,8 @@
       "name": "FS-UAE / Original / A1000 / KS1.2",
       "type": "node-terminal",
       "request": "launch",
-      "command": "\"${config:amiga.baseDir}/${config:amiga.fsUaeBin}\" --amiga-model=A1000 --kickstart-file=\"${config:amiga.baseDir}/${config:amiga.kickstart1.2}\" --floppy-drive-0=\"${workspaceFolder}/${config:amiga.buildDir}/Defjam-WhittakerMusicMix-original.adf\""
+      "command": "\"${config:amiga.baseDir}/${config:amiga.fsUaeBin}\" --amiga-model=A1000 --kickstart-file=\"${config:amiga.baseDir}/${config:amiga.kickstart1.2}\" --floppy-drive-0=\"${workspaceFolder}/${config:amiga.buildDir}/Defjam-WhittakerMusicMix-original.adf\"",
+      "preLaunchTask": "Amiga: ADF Original"
     },
     // FS-UAE - Refined
     {

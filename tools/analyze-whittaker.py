@@ -91,7 +91,8 @@ def main():
     parser.add_argument("--prepare-refined",action="store_true")
     parser.add_argument("--original-adf",action="store_true")
     parser.add_argument("--make-refined-adf",type=Path)
-    parser.add_argument("--xdms",default=os.environ.get("XDMS",str(ROOT.parent.parent/"converters/xdms")))
+    local_xdms=ROOT.parent.parent/"converters/xdms"
+    parser.add_argument("--xdms",default=os.environ.get("XDMS",str(local_xdms) if local_xdms.is_file() else "xdms"))
     parser.add_argument("--copperline-ctl",default=os.environ.get("COPPERLINE_CTL","copperline-ctl"))
     parser.add_argument("--xdftool",default=os.environ.get("XDFTOOL","xdftool"))
     args=parser.parse_args()
